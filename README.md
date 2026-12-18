@@ -5,7 +5,7 @@ Tugas: Worksheet 12 / Project Vibe Code, mata kuliah Rekayasa Interaksi.
 
 > Prototipe konsep untuk tugas kuliah. Bukan aplikasi resmi KAI. Semua data (kereta, harga, kursi) adalah data contoh.
 
-- Demo: `ISI_LINK_GITHUB_PAGES_DI_SINI`
+- Demo: https://ctreix.github.io/arah-kursi-prd-only/ 
 - Perubahan: lihat [CHANGELOG.md](CHANGELOG.md)
 
 ## 1. Latar Belakang dan Masalah
