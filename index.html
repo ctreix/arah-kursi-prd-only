@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Arah Hadap Kursi Kereta</title>
+<style>
+  :root { --ink:#111; --muted:#555; --line:#bbb; --bg:#f4f4f2; --card:#fff; --acc:#0b5cab; --ok:#1b6e3a; --bad:#a32020; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  .phone { max-width:430px; min-height:100vh; margin:0 auto; background:var(--card); display:flex; flex-direction:column; border-left:1px solid var(--line); border-right:1px solid var(--line); }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  .back { border:1px solid var(--line); background:#fff; border-radius:8px; min-width:44px; min-height:44px; font-size:18px; cursor:pointer; }
+  .back[hidden]{ visibility:hidden; display:block; }
+  .banner { background:#fff8d6; border-bottom:1px solid #e0d28a; font-size:13px; padding:6px 16px; }
+  .steps { display:flex; gap:4px; padding:10px 16px 0; font-size:12px; color:var(--muted); }
+  .steps span { flex:1; border-top:4px solid var(--line); padding-top:4px; }
+  .steps span.on { border-color:var(--acc); color:var(--ink); font-weight:600; }
+  main { flex:1; padding:16px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  label { display:block; font-weight:600; margin:12px 0 4px; font-size:14px; }
+  select, input { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .btn { display:block; width:100%; min-height:48px; margin-top:16px; border:0; border-radius:10px; background:var(--acc); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  .btn:disabled { background:#9aa; cursor:not-allowed; }
+  .btn.sec { background:#fff; color:var(--acc); border:1px solid var(--acc); }
+  .train { border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; cursor:pointer; background:#fff; width:100%; text-align:left; font:inherit; }
+  .train:focus-visible,.seat:focus-visible,.chip:focus-visible,.btn:focus-visible,.back:focus-visible{ outline:3px solid #f5a000; outline-offset:2px; }
+  .train b { font-size:16px; } .train small { color:var(--muted); display:block; }
+  .row { display:flex; justify-content:space-between; gap:8px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .chip { min-height:44px; padding:6px 12px; border:1px solid var(--line); border-radius:22px; background:#fff; font:inherit; font-size:14px; cursor:pointer; }
+  .chip[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .dir { display:flex; align-items:center; justify-content:center; gap:8px; background:#eef3f9; border:1px solid #c7d6e8; border-radius:8px; padding:6px; font-size:13px; margin-bottom:10px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:13px; margin:8px 0; }
+  .legend i { display:inline-block; width:18px; height:18px; vertical-align:middle; border:2px solid #333; border-radius:4px; margin-right:4px; }
+  .coach { border:2px solid #333; border-radius:14px; padding:10px 8px; }
+  .srow { display:grid; grid-template-columns:28px 1fr 1fr 22px 1fr 1fr; gap:6px; align-items:center; margin-bottom:6px; }
+  .rn { font-size:12px; color:var(--muted); text-align:center; }
+  .seat { min-height:48px; border:2px solid #333; border-radius:8px; background:#fff; font:inherit; font-size:13px; font-weight:600; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; padding:2px; }
+  .seat .ar { font-size:15px; }
+  .seat.taken { background:repeating-linear-gradient(45deg,#ddd,#ddd 4px,#f2f2f2 4px,#f2f2f2 8px); border-style:dashed; color:#777; cursor:not-allowed; }
+  .seat.sel { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .seat.dim { opacity:.25; }
+  .info { margin-top:12px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; min-height:64px; }
+  .info.err { border-color:var(--bad); color:var(--bad); background:#fdf1f1; }
+  .info.okc { border-color:var(--ok); background:#eef8f1; }
+  .empty { padding:14px; border:1px dashed var(--line); border-radius:10px; text-align:center; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  td { padding:8px 0; border-bottom:1px solid #e5e5e5; vertical-align:top; } td:first-child { color:var(--muted); width:42%; }
+  .done { text-align:center; padding:16px 0; } .done .tick { font-size:48px; }
+  .note { font-size:12px; color:var(--muted); margin-top:12px; }
+  .sr { position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <button class="back" id="back" aria-label="Kembali">←</button>
+    <h1 id="title">Simulasi Pilih Kursi</h1>
+  </header>
+  <div class="banner" role="note">Prototipe konsep untuk tugas kuliah. Bukan aplikasi resmi KAI. Semua data adalah data contoh.</div>
+  <div class="steps" id="steps" aria-hidden="true"></div>
+  <main id="main" tabindex="-1" aria-live="polite"></main>
+</div>
+
+<script>
+/* ===== Data contoh (dummy) ===== */
+const STATIONS = ["Bandung","Gambir","Yogyakarta","Surabaya Gubeng","Semarang Tawang"];
+const TRAINS = [
+  {id:"T1", name:"Kereta Contoh A", cls:"Ekonomi", dep:"07:00", arr:"10:30", price:150000},
+  {id:"T2", name:"Kereta Contoh B", cls:"Ekonomi", dep:"13:15", arr:"16:45", price:150000},
+  {id:"T3", name:"Kereta Contoh C", cls:"Ekonomi", dep:"19:40", arr:"23:10", price:150000}
+];
+const ROWS = 10, LET = ["A","B","C","D"];
+// Aturan data contoh: baris 1-5 menghadap searah laju, baris 6-10 berlawanan arah laju.
+const taken = new Set(["1A","2C","3B","4D","6A","7C","8B","9D","10A","5C"]);
+const facing = r => r <= 5 ? "fwd" : "bwd";
+const FLABEL = {fwd:"Searah laju kereta", bwd:"Berlawanan arah laju kereta"};
+const FARROW = {fwd:"↑", bwd:"↓"};
+
+/* ===== State ===== */
+const S = {screen:1, from:"Bandung", to:"Gambir", date:"2026-12-05", train:null, seat:null, filter:"all", msg:null};
+const TITLES = {1:"Cari Kereta",2:"Hasil Pencarian",3:"Pilih Kursi",4:"Ringkasan Pesanan",5:"Selesai (Simulasi)"};
+const $ = s => document.querySelector(s);
+const rp = n => "Rp" + n.toLocaleString("id-ID");
+const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+function go(n){ S.screen=n; render(); $("#main").focus(); window.scrollTo(0,0); }
+
+function render(){
+  $("#title").textContent = TITLES[S.screen];
+  $("#back").hidden = S.screen===1 || S.screen===5;
+  $("#steps").innerHTML = [1,2,3,4,5].map(i=>`<span class="${i<=S.screen?'on':''}">${i}</span>`).join("");
+  ({1:s1,2:s2,3:s3,4:s4,5:s5})[S.screen]();
+}
+
+/* Layar 1 */
+function s1(){
+  const opt = (arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join("");
+  $("#main").innerHTML = `
+    <h2>Mau ke mana?</h2>
+    <label for="f">Stasiun asal</label><select id="f">${opt(STATIONS,S.from)}</select>
+    <label for="t">Stasiun tujuan</label><select id="t">${opt(STATIONS,S.to)}</select>
+    <label for="d">Tanggal berangkat</label><input id="d" type="date" value="${S.date}">
+    <div id="e1" class="info err" hidden role="alert"></div>
+    <button class="btn" id="go1">Cari kereta</button>
+    <p class="note">Satu penumpang, kelas Ekonomi (data contoh).</p>`;
+  $("#go1").onclick = ()=>{
+    S.from=$("#f").value; S.to=$("#t").value; S.date=$("#d").value;
+    const e=$("#e1");
+    if(S.from===S.to){ e.hidden=false; e.textContent="Stasiun asal dan tujuan tidak boleh sama."; return; }
+    if(!S.date){ e.hidden=false; e.textContent="Pilih tanggal berangkat."; return; }
+    go(2);
+  };
+}
+
+/* Layar 2 */
+function s2(){
+  $("#main").innerHTML = `
+    <h2>${S.from} → ${S.to}</h2>
+    <p class="note" style="margin-top:-8px">${fmtDate(S.date)}</p>
+    ${TRAINS.map(t=>`<button class="train" data-id="${t.id}">
+      <div class="row"><b>${t.name}</b><b>${rp(t.price)}</b></div>
+      <small>${t.cls} · ${t.dep} – ${t.arr}</small>
+      <small>Pilih untuk melihat kursi</small></button>`).join("")}`;
+  document.querySelectorAll(".train").forEach(b=>b.onclick=()=>{
+    S.train=TRAINS.find(t=>t.id===b.dataset.id); S.seat=null; S.msg=null; S.filter="all"; go(3);
+  });
+}
+
+/* Layar 3 : fitur inti */
+function s3(){
+  const rows=[];
+  for(let r=1;r<=ROWS;r++){
+    const cell = l => {
+      const id=r+l, tk=taken.has(id), f=facing(r);
+      const dim = S.filter!=="all" && S.filter!==f;
+      const cls = ["seat", tk?"taken":"", S.seat===id?"sel":"", dim?"dim":""].join(" ");
+      const lab = `Kursi ${id}, ${tk?"sudah terisi":"tersedia"}, ${FLABEL[f]}`;
+      return `<button class="${cls}" data-id="${id}" aria-label="${lab}" aria-pressed="${S.seat===id}">
+        <span class="ar" aria-hidden="true">${FARROW[f]}</span><span>${id}</span></button>`;
+    };
+    rows.push(`<div class="srow"><div class="rn">${r}</div>${cell("A")}${cell("B")}<div></div>${cell("C")}${cell("D")}</div>`);
+  }
+  const chip=(v,t)=>`<button class="chip" data-f="${v}" aria-pressed="${S.filter===v}">${t}</button>`;
+  const none = S.filter!=="all" && ![...Array(ROWS)].some((_,i)=>facing(i+1)===S.filter &&
+    LET.some(l=>!taken.has((i+1)+l)));
+  let info = `<div class="info" id="info">Ketuk kursi untuk melihat arah hadapnya.</div>`;
+  if(S.msg) info = `<div class="info err" id="info" role="alert">${S.msg}</div>`;
+  else if(S.seat){ const r=parseInt(S.seat), f=facing(r);
+    info = `<div class="info okc" id="info"><b>Kursi ${S.seat}</b><br>${FARROW[f]} ${FLABEL[f]}</div>`; }
+  $("#main").innerHTML = `
+    <p class="note" style="margin:0 0 8px">${S.train.name} · ${S.train.cls} · ${S.train.dep}</p>
+    <div class="dir" aria-hidden="false">↑ Kereta bergerak ke arah <b>atas layar</b> (↑)</div>
+    <div class="chips" role="group" aria-label="Filter arah hadap">
+      ${chip("all","Semua kursi")}${chip("fwd","↑ Searah laju")}${chip("bwd","↓ Berlawanan")}
+    </div>
+    <div class="legend">
+      <span><i></i>Tersedia</span><span><i style="background:#ddd;border-style:dashed"></i>Terisi</span>
+      <span><i style="background:var(--acc);border-color:var(--acc)"></i>Dipilih</span>
+    </div>
+    <div class="legend"><span>↑ = menghadap searah laju</span><span>↓ = menghadap berlawanan arah laju</span></div>
+    ${none?`<div class="empty">Tidak ada kursi tersedia dengan arah hadap ini. Coba filter lain.</div>`:""}
+    <div class="coach" role="group" aria-label="Denah gerbong">${rows.join("")}</div>
+    ${info}
+    <button class="btn" id="go3" ${S.seat?"":"disabled"}>Lanjut</button>`;
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{S.filter=c.dataset.f;S.msg=null;s3();});
+  document.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;
+    if(taken.has(id)){ S.msg=`Kursi ${id} sudah terisi. Pilih kursi lain.`; S.seat=null; }
+    else { S.msg=null; S.seat=id; }
+    s3();
+  });
+  $("#go3").onclick=()=>go(4);
+}
+
+/* Layar 4 */
+function s4(){
+  const f=facing(parseInt(S.seat));
+  $("#main").innerHTML = `
+    <h2>Periksa pesanan</h2>
+    <table>
+      <tr><td>Rute</td><td>${S.from} → ${S.to}</td></tr>
+      <tr><td>Tanggal</td><td>${fmtDate(S.date)}</td></tr>
+      <tr><td>Kereta</td><td>${S.train.name} (${S.train.cls})<br>${S.train.dep} – ${S.train.arr}</td></tr>
+      <tr><td>Kursi</td><td>${S.seat}</td></tr>
+      <tr><td>Arah hadap</td><td><b>${FARROW[f]} ${FLABEL[f]}</b></td></tr>
+      <tr><td>Harga</td><td>${rp(S.train.price)}</td></tr>
+    </table>
+    <button class="btn" id="ok4">Konfirmasi (simulasi)</button>
+    <button class="btn sec" id="ch4">Ganti kursi</button>
+    <p class="note">Tidak ada pembayaran sungguhan dan tidak ada data pribadi yang diminta.</p>`;
+  $("#ok4").onclick=()=>go(5);
+  $("#ch4").onclick=()=>go(3);
+}
+
+/* Layar 5 */
+function s5(){
+  const f=facing(parseInt(S.seat));
+  $("#main").innerHTML = `
+    <div class="done"><div class="tick" aria-hidden="true">✓</div>
+    <h2>Simulasi selesai</h2>
+    <p>Kursi <b>${S.seat}</b> di ${S.train.name}<br>menghadap <b>${FLABEL[f].toLowerCase()}</b>.</p></div>
+    <button class="btn" id="again">Ulangi simulasi</button>
+    <p class="note">Ini bukan tiket. Tidak ada pemesanan yang dibuat.</p>`;
+  $("#again").onclick=()=>{S.train=null;S.seat=null;S.msg=null;S.filter="all";go(1);};
+}
+
+$("#back").onclick=()=>{ if(S.screen>1){ S.msg=null; go(S.screen-1);} };
+render();
+</script>
+</body>
+</html>
